@@ -3,6 +3,10 @@
 ARG BASE=debian:stable
 FROM ${BASE}
 
+# pacman's download sandbox fails under x86-64 emulation (seccomp); only
+# relevant for these test containers, not for real machines.
+RUN if [ -f /etc/pacman.conf ]; then sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf; fi
+
 COPY . /dotfiles
 RUN /dotfiles/install.sh
 

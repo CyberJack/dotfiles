@@ -14,7 +14,10 @@ images=("$@")
 failed=()
 for image in "${images[@]}"; do
     echo "==> ${image}"
-    if ! docker build --no-cache --progress=plain --build-arg "BASE=${image}" -f test/Dockerfile .; then
+    platform=()
+    # The official Arch image is only published for x86-64; emulate it on ARM hosts.
+    [[ "${image}" == archlinux* ]] && platform=(--platform linux/amd64)
+    if ! docker build --no-cache --progress=plain ${platform[@]+"${platform[@]}"} --build-arg "BASE=${image}" -f test/Dockerfile .; then
         failed+=("${image}")
     fi
 done

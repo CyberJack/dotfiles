@@ -106,7 +106,7 @@ install_linux_packages() {
         as_root apt-get update || true
     fi
     if ! as_root "${cmd[@]}"; then
-        warn "Could not install system packages (no root or sudo?). Install these yourself: ${LINUX_PACKAGES[*]}"
+        warn "Installing system packages failed (see above). Install these yourself: ${LINUX_PACKAGES[*]}"
     fi
 }
 
