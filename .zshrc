@@ -22,7 +22,11 @@ source "${ZINIT_HOME}/zinit.zsh"
 #
 # mise: per-user CLI tools, see ~/.config/mise/config.toml
 # The shims (for non-interactive shells) are added to $PATH in .zprofile.
+# ~/.local/bin is added here too, because non-login shells (exec zsh, some
+# editor terminals) don't read .zprofile and would otherwise not find mise.
 #
+typeset -gU path
+path=($HOME/.local/bin(N) $path)
 if (( ${+commands[mise]} )); then
     eval "$(mise activate zsh)"
 fi
