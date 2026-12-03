@@ -1,44 +1,86 @@
 # Peter’s dotfiles
 
-## Installation
+zsh configuration and command line tools for macOS and Linux (Arch, Debian/Ubuntu, Fedora; WSL2 works as Ubuntu).
 
 **Warning:** If you want to give these dotfiles a try, you should first fork this repository, review the code, and remove things you don’t want or need.
 Don’t blindly use my settings unless you know what that entails. Use at your own risk!
 
-You can clone this repository or download and extact a archived version.
- 
-To install perform the following steps:
+## What you get
 
-* Copy `.env.dist` to `.env` and add your global git username and email address **(optional)**
-* Run `install.sh` script from the project directory.
+* **zsh** with [zinit](https://github.com/zdharma-continuum/zinit) for plugins (Oh My Zsh libraries, autosuggestions, syntax highlighting, completions)
+* **[oh-my-posh](https://ohmyposh.dev)** prompt, theme in `.zsh/themes/theme.omp.json`
+* **[mise](https://mise.jdx.dev)** for command line tools, installed per user in your home directory:
+  age, bat, delta, doggo, duf, dust, fd, fzf, glow, hyperfine, jq, lsd, ripgrep, yazi and zoxide.
+  The list lives in `.config/mise/config.toml`.
+* git configuration with aliases in `.config/git/config`
 
-After installation restart your terminal or start a new ZSH session.
+## Installation
 
-### Requirements
+```sh
+git clone <this repository> ~/.dotfiles
+cd ~/.dotfiles
+./install.sh
+```
 
-These dotfiles require some applications to be installed.
+The installer:
 
-*All systems*
+1. Installs the basics with the system package manager: `zsh git curl tar cowsay fortune-mod figlet`
+   (pacman, dnf or apt, using `sudo` unless you are root).
+   On macOS it installs the Xcode command line tools and Homebrew if needed, then `cowsay fortune figlet`.
+2. Symlinks the dotfiles into your home directory. Anything already in the way is moved to `~/.dotfiles-backup/<timestamp>/`.
+   If you had a git config with a name and email, those are kept in `~/.config/git/config.local`.
+3. Installs mise into `~/.local/bin/mise` and the tools listed above.
+4. Downloads all zsh plugins, so your first shell starts fast.
+5. Offers to make zsh your default shell.
 
-* rsync
-* zsh
-* antigen
-* [fzf](https://github.com/junegunn/fzf)
-* git
-* figlet
-* zip & unzip
-* midnight-commander
+Afterwards, start a new shell (or run `exec zsh`).
 
-*Macos*
+### Machines you don’t manage
 
-* brew
+On shared or centrally managed machines (Puppet, Ansible, …) use:
+
+```sh
+./install.sh --user-only
+```
+
+This only touches your home directory: no `sudo`, no package manager, no Homebrew and no `chsh`.
+It needs `zsh`, `git`, `curl` and `tar` to be installed already. Without `cowsay` and `fortune` the welcome message is skipped.
 
 ## Update
 
-To update the dotfiles, update the repository (or download and extract a newer archived version) and run the `install.sh` script again.
+```sh
+dotfiles-update
+```
 
-## Extend the dotfiles
+Pulls this repository, updates mise and its tools, zinit and its plugins, and on macOS runs `brew upgrade`.
+If new files were added to the repository, run `./install.sh` again; it is safe to run as often as you like.
 
-You can add your own functionality by adding new `.zsh` files to `~/.zsh/conf` All files in this directory will be loaded.
-New files won't be overwritten during an upgrade.
-If you want to extend the `antigen-modules` or `exports` files, create a simmilar file in `~/.zsh/extra` with your extensions.
+## Machine-specific settings
+
+These files are never part of the repository and are loaded when they exist:
+
+* `~/.zshrc.local`: sourced at the end of `.zshrc`. Use it for things like `DOCKER_HOST` or extra `PATH` entries.
+* `~/.config/git/config.local`: included at the end of the git config. Put `user.name`, `user.email` and `includeIf` rules here.
+
+Because the dotfiles are symlinks, tools that append to `~/.zshrc` (installers like Rancher Desktop or nvm) end up changing this repository.
+Move such lines to `~/.zshrc.local`, or configure the tool not to edit your shell files.
+
+## Tools
+
+* Add or remove a tool in `.config/mise/config.toml`, then run `mise install`.
+* Tools follow `latest`. To pin one, use a version instead, for example `jq = "1.7"`.
+* Shell completions and init scripts (fzf, zoxide, …) are generated once and cached in `~/.cache/zsh`.
+
+## Testing
+
+`test/run.sh` runs the installer in clean Arch, Debian and Fedora containers (requires Docker):
+
+```sh
+test/run.sh                 # all distributions
+test/run.sh fedora:latest   # just one
+```
+
+## Other files
+
+* `Brewfile`: applications for my work Mac, installed by hand with `brew bundle`. The installer doesn’t use it.
+* `iTerm/` and `WezTerm/`: terminal settings to import manually.

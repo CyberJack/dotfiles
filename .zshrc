@@ -224,7 +224,7 @@ if [[ -z $DOTFILES_NO_WELCOME ]] && type "cowsay" > /dev/null; then
         fi
 
         fortune -s | cowsay -W 80 -f moose -y
-        echo -e "${fg[red]}Host:\t\t\t${fg[cyan]}$HOSTNAME${reset_color}"
+        echo -e "${fg[red]}Host:\t\t\t${fg[cyan]}$HOST${reset_color}"
         echo -ne "${fg[red]}Today is:\t\t${fg[cyan]}$(date)${reset_color}\n"
         echo -e "${fg[red]}Kernel Information: \t${fg[cyan]}$(uname -smr)${reset_color}"
         echo -ne "${fg[red]}Uptime is: \t${fg[cyan]}"; upinfo; echo "${reset_color}"

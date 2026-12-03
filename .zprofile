@@ -2,7 +2,7 @@
 # vim:syntax=zsh
 # vim:filetype=zsh
 
-# $HOSTNAME is already a built-in zsh parameter; no need to fork hostname(1)
+# The host name is available as zsh's built-in $HOST; no need to fork hostname(1)
 
 # Only force en_US.UTF-8 if it's actually installed (minimal Docker/WSL
 # images often lack it, which makes every locale-aware tool warn/fail).
