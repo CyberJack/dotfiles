@@ -8,16 +8,20 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
+# The official Arch image is x86-64 only; on ARM hosts use LinuxServer.io's
+# Arch base image, which is published for arm64.
+case "$(uname -m)" in
+    arm64|aarch64) arch_image=lsiobase/arch:arm64v8-latest ;;
+    *)             arch_image=archlinux:latest ;;
+esac
+
 images=("$@")
-[[ ${#images[@]} -gt 0 ]] || images=(archlinux:latest debian:stable fedora:latest)
+[[ ${#images[@]} -gt 0 ]] || images=("${arch_image}" debian:stable fedora:latest)
 
 failed=()
 for image in "${images[@]}"; do
     echo "==> ${image}"
-    platform=()
-    # The official Arch image is only published for x86-64; emulate it on ARM hosts.
-    [[ "${image}" == archlinux* ]] && platform=(--platform linux/amd64)
-    if ! docker build --no-cache --progress=plain ${platform[@]+"${platform[@]}"} --build-arg "BASE=${image}" -f test/Dockerfile .; then
+    if ! docker build --no-cache --progress=plain --build-arg "BASE=${image}" -f test/Dockerfile .; then
         failed+=("${image}")
     fi
 done

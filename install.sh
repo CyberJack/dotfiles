@@ -60,16 +60,30 @@ detect_platform() {
         Darwin) PLATFORM=macos ;;
         Linux)
             PLATFORM=linux-unknown
-            if [[ -r /etc/os-release ]]; then
-                # shellcheck disable=SC1091
-                local ids
-                ids="$(. /etc/os-release; echo "${ID:-} ${ID_LIKE:-}")"
-                case " ${ids} " in
-                    *" arch "*)                PLATFORM=arch ;;
-                    *" fedora "*)              PLATFORM=fedora ;;
-                    *" debian "*|*" ubuntu "*) PLATFORM=debian ;;
-                esac
-            fi
+            local release ids=""
+            for release in /etc/os-release /usr/lib/os-release; do
+                if [[ -r "${release}" ]]; then
+                    # shellcheck disable=SC1090
+                    ids="$(. "${release}"; echo "${ID:-} ${ID_LIKE:-}")"
+                    break
+                fi
+            done
+            case " ${ids} " in
+                *" arch "*)                PLATFORM=arch ;;
+                *" fedora "*)              PLATFORM=fedora ;;
+                *" debian "*|*" ubuntu "*) PLATFORM=debian ;;
+                *)
+                    # No (recognised) os-release, as in some container images:
+                    # go by the package manager that is available.
+                    if command -v pacman > /dev/null 2>&1; then
+                        PLATFORM=arch
+                    elif command -v dnf > /dev/null 2>&1; then
+                        PLATFORM=fedora
+                    elif command -v apt-get > /dev/null 2>&1; then
+                        PLATFORM=debian
+                    fi
+                    ;;
+            esac
             ;;
         *) die "Unsupported operating system: $(uname -s)" ;;
     esac
