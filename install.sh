@@ -12,6 +12,7 @@ set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKUP_DIR="${HOME}/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
+LOG="${XDG_CACHE_HOME:-${HOME}/.cache}/dotfiles/install.log"
 USER_ONLY=0
 
 # Files and directories linked into $HOME
@@ -35,9 +36,70 @@ LINUX_LINKS=(
 LINUX_PACKAGES=(zsh git curl tar cowsay fortune-mod figlet)
 MACOS_PACKAGES=(cowsay fortune figlet)
 
-info() { printf '\033[0;36m==>\033[0m %s\n' "$*"; }
-warn() { printf '\033[1;33mWarning:\033[0m %s\n' "$*" >&2; }
-die()  { printf '\033[0;31mError:\033[0m %s\n' "$*" >&2; exit 1; }
+#
+# Output
+#
+# Every step prints a single status line; the output of the commands it runs
+# goes to $LOG and is only shown (the last lines of it) when the step fails.
+#
+if [[ -t 1 ]]; then
+    TTY=1
+    BOLD=$'\033[1m' DIM=$'\033[2m' RED=$'\033[31m' GREEN=$'\033[32m' YELLOW=$'\033[33m' RESET=$'\033[0m'
+else
+    TTY=0
+    BOLD='' DIM='' RED='' GREEN='' YELLOW='' RESET=''
+fi
+STEP_PID=""
+
+ok()   { printf '  %s✓%s %s\n' "${GREEN}" "${RESET}" "$*"; }
+note() { printf '    %s%s%s\n' "${DIM}" "$*" "${RESET}"; }
+warn() { printf '  %s!%s %s\n' "${YELLOW}" "${RESET}" "$*" >&2; }
+die()  { printf '\n%sError:%s %s\n' "${RED}" "${RESET}" "$*" >&2; exit 1; }
+
+on_exit() {
+    local status=$?
+    [[ -n "${STEP_PID}" ]] && kill "${STEP_PID}" 2> /dev/null
+    [[ ${TTY} -eq 1 ]] && printf '\033[?25h'
+    if [[ ${status} -ne 0 && -s "${LOG}" ]]; then
+        printf '%sFull log: %s%s\n' "${DIM}" "${LOG/#${HOME}/\~}" "${RESET}" >&2
+    fi
+}
+trap on_exit EXIT
+
+# step <title> <command...>
+# Runs the command (a function is fine) with its output in the log, showing a
+# spinner on a terminal. Returns the command's exit status.
+step() {
+    local title="$1" status=0
+    shift
+    printf '\n### %s\n' "${title}" >> "${LOG}"
+    local start
+    start=$(wc -l < "${LOG}")
+
+    if [[ ${TTY} -eq 1 ]]; then
+        local frames=(⠋ ⠙ ⠹ ⠸ ⠼ ⠴ ⠦ ⠧ ⠇ ⠏) frame=0
+        "$@" >> "${LOG}" 2>&1 < /dev/null &
+        STEP_PID=$!
+        printf '\033[?25l'
+        while kill -0 "${STEP_PID}" 2> /dev/null; do
+            printf '\r  %s %s' "${frames[frame++ % ${#frames[@]}]}" "${title}"
+            sleep 0.1
+        done
+        wait "${STEP_PID}" || status=$?
+        STEP_PID=""
+        printf '\r\033[K\033[?25h'
+    else
+        "$@" >> "${LOG}" 2>&1 < /dev/null || status=$?
+    fi
+
+    if [[ ${status} -eq 0 ]]; then
+        ok "${title}"
+    else
+        printf '  %s✗%s %s\n' "${RED}" "${RESET}" "${title}"
+        tail -n "+$((start + 1))" "${LOG}" | tail -n 15 | sed "s/^/    ${DIM}│${RESET} /"
+    fi
+    return "${status}"
+}
 
 usage() {
     sed -n '2,10p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
@@ -89,39 +151,68 @@ detect_platform() {
     esac
 }
 
-# Run a command as root: directly when we are root, otherwise through sudo.
+platform_name() {
+    case "${PLATFORM}" in
+        macos)  echo "macOS" ;;
+        arch)   echo "Arch Linux" ;;
+        fedora) echo "Fedora" ;;
+        debian) echo "Debian/Ubuntu" ;;
+        *)      echo "Linux (unknown distribution)" ;;
+    esac
+}
+
+#
+# Root access
+#
+# Steps run in the background, where sudo can't ask for a password. So ask for
+# it once up front (sudo -v) and use the cached credentials (sudo -n) later.
+#
+have_root_access() {
+    [[ ${EUID} -eq 0 ]] && return 0
+    command -v sudo > /dev/null 2>&1 || return 1
+    sudo -n true 2> /dev/null && return 0
+    [[ -t 0 ]] || return 1
+    note "Administrator access is needed to install packages."
+    sudo -v
+}
+
 as_root() {
     if [[ ${EUID} -eq 0 ]]; then
         "$@"
-    elif command -v sudo > /dev/null 2>&1; then
-        sudo "$@"
     else
-        return 1
+        sudo -n "$@"
     fi
 }
 
 #
 # System packages
 #
-install_linux_packages() {
-    local cmd
+linux_package_install() {
     case "${PLATFORM}" in
-        arch)   cmd=(pacman -Syu --needed --noconfirm "${LINUX_PACKAGES[@]}") ;;
-        fedora) cmd=(dnf install -y "${LINUX_PACKAGES[@]}") ;;
-        debian) cmd=(env DEBIAN_FRONTEND=noninteractive apt-get install -y "${LINUX_PACKAGES[@]}" ca-certificates) ;;
-        *)
-            warn "Unknown Linux distribution, install these packages yourself: ${LINUX_PACKAGES[*]}"
-            return 0
+        arch)
+            as_root pacman -Syu --needed --noconfirm "${LINUX_PACKAGES[@]}"
+            ;;
+        fedora)
+            as_root dnf install -y "${LINUX_PACKAGES[@]}"
+            ;;
+        debian)
+            as_root apt-get update
+            as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y "${LINUX_PACKAGES[@]}" ca-certificates
             ;;
     esac
+}
 
-    info "Installing system packages: ${LINUX_PACKAGES[*]}"
-    if [[ "${PLATFORM}" == debian ]]; then
-        as_root apt-get update || true
+install_linux_packages() {
+    if [[ "${PLATFORM}" == linux-unknown ]]; then
+        warn "Unknown Linux distribution, install these yourself: ${LINUX_PACKAGES[*]}"
+        return 0
     fi
-    if ! as_root "${cmd[@]}"; then
-        warn "Installing system packages failed (see above). Install these yourself: ${LINUX_PACKAGES[*]}"
+    if ! have_root_access; then
+        warn "No root or sudo access, install these yourself: ${LINUX_PACKAGES[*]}"
+        return 0
     fi
+    step "System packages: ${LINUX_PACKAGES[*]}" linux_package_install \
+        || warn "Install these yourself: ${LINUX_PACKAGES[*]}"
 }
 
 find_brew() {
@@ -134,24 +225,29 @@ find_brew() {
     done
 }
 
+install_homebrew() {
+    local script
+    script="$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    NONINTERACTIVE=1 /bin/bash -c "${script}"
+}
+
 install_macos_packages() {
     if ! xcode-select -p > /dev/null 2>&1; then
-        info "Installing the Xcode command line tools"
-        xcode-select --install || true
-        die "Finish the Xcode command line tools installation, then run this script again."
+        xcode-select --install > /dev/null 2>&1 || true
+        die "Install the Xcode command line tools from the dialog that just opened, then run this script again."
     fi
 
     local brew
     brew="$(find_brew)"
     if [[ -z "${brew}" ]]; then
-        info "Installing Homebrew"
-        /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+        have_root_access || die "Installing Homebrew needs administrator access."
+        step "Homebrew" install_homebrew || die "Homebrew installation failed."
         brew="$(find_brew)"
         [[ -n "${brew}" ]] || die "Homebrew installation failed."
     fi
 
-    info "Installing Homebrew packages: ${MACOS_PACKAGES[*]}"
-    "${brew}" install "${MACOS_PACKAGES[@]}"
+    step "Homebrew packages: ${MACOS_PACKAGES[*]}" "${brew}" install --quiet "${MACOS_PACKAGES[@]}" \
+        || warn "Install these yourself: brew install ${MACOS_PACKAGES[*]}"
 }
 
 check_requirements() {
@@ -167,12 +263,8 @@ check_requirements() {
 #
 # Linking
 #
-backup() {
-    local target="$1" rel="$2"
-    mkdir -p "$(dirname "${BACKUP_DIR}/${rel}")"
-    mv "${target}" "${BACKUP_DIR}/${rel}"
-    info "Backed up ~/${rel} to ${BACKUP_DIR/#${HOME}/\~}/${rel}"
-}
+LINKED=0
+BACKED_UP=()
 
 link() {
     local rel="$1" src="${DOTFILES_DIR}/$1" dst="${HOME}/$1"
@@ -182,11 +274,13 @@ link() {
         return 0
     fi
     if [[ -e "${dst}" || -L "${dst}" ]]; then
-        backup "${dst}" "${rel}"
+        mkdir -p "$(dirname "${BACKUP_DIR}/${rel}")"
+        mv "${dst}" "${BACKUP_DIR}/${rel}"
+        BACKED_UP+=("${rel}")
     fi
     mkdir -p "$(dirname "${dst}")"
     ln -s "${src}" "${dst}"
-    info "Linked ~/${rel}"
+    LINKED=$((LINKED + 1))
 }
 
 # Keep the git identity of an existing (unlinked) git config by moving it to
@@ -202,71 +296,95 @@ seed_git_local() {
 
     if [[ -n "${name}" ]]; then git config -f "${local_file}" user.name "${name}"; fi
     if [[ -n "${email}" ]]; then git config -f "${local_file}" user.email "${email}"; fi
-    info "Saved your git name and email to ~/.config/git/config.local"
+    GIT_SEEDED=1
 }
 
 link_files() {
+    local links=("${LINKS[@]}")
+    [[ "${PLATFORM}" != macos ]] && links+=("${LINUX_LINKS[@]}")
+
+    GIT_SEEDED=0
     seed_git_local
-    for rel in "${LINKS[@]}"; do
+    for rel in "${links[@]}"; do
         link "${rel}"
     done
-    if [[ "${PLATFORM}" != macos ]]; then
-        for rel in "${LINUX_LINKS[@]}"; do
-            link "${rel}"
+
+    if [[ ${LINKED} -eq 0 ]]; then
+        ok "Dotfiles already linked"
+    else
+        ok "Linked ${LINKED} of ${#links[@]} dotfiles"
+    fi
+    if [[ ${#BACKED_UP[@]} -gt 0 ]]; then
+        note "Moved existing files to ${BACKUP_DIR/#${HOME}/\~}/:"
+        for rel in "${BACKED_UP[@]}"; do
+            note "  ${rel}"
         done
+    fi
+    if [[ ${GIT_SEEDED} -eq 1 ]]; then
+        note "Kept your git name and email in ~/.config/git/config.local"
     fi
 }
 
 #
 # Tools
 #
-install_mise() {
-    local mise="${HOME}/.local/bin/mise"
-    if [[ ! -x "${mise}" ]]; then
-        info "Installing mise to ~/.local/bin/mise"
-        curl -fsSL https://mise.run | MISE_INSTALL_PATH="${mise}" sh
+MISE="${HOME}/.local/bin/mise"
+
+install_mise_binary() {
+    curl -fsSL https://mise.run | MISE_INSTALL_PATH="${MISE}" sh
+}
+
+install_tools() {
+    if [[ ! -x "${MISE}" ]]; then
+        step "mise" install_mise_binary || die "Could not install mise."
     fi
 
-    info "Installing tools with mise"
-    "${mise}" install --yes
+    local count
+    count="$(grep -cE '^[a-z0-9-]+ *=' "${DOTFILES_DIR}/.config/mise/config.toml" || true)"
+    step "Tools (${count}) with mise" "${MISE}" install --yes \
+        || warn "Not all tools were installed; run 'mise install' to retry."
 }
 
 warm_up_zinit() {
-    info "Installing zsh plugins with zinit"
     # Loading .zshrc clones zinit; the burst runs all deferred (turbo) plugin
     # loads right away so everything is downloaded now, not in your first shell.
-    # Line-editor plugins complain that there is no terminal; that's expected.
-    DOTFILES_NO_WELCOME=1 zsh -ic '@zinit-scheduler burst' < /dev/null > /dev/null \
-        2> >(grep -v "can't change option: zle" >&2) \
-        || warn "zinit did not finish cleanly; it will retry when you start zsh."
+    DOTFILES_NO_WELCOME=1 zsh -ic '@zinit-scheduler burst'
 }
 
 change_shell() {
-    local zsh_path current
+    local zsh_path answer
     zsh_path="$(command -v zsh)"
-    current="$(basename "${SHELL:-}")"
-    [[ "${current}" == zsh ]] && return 0
+    [[ "$(basename "${SHELL:-}")" == zsh ]] && return 0
+    [[ -t 0 ]] || return 0
 
-    if [[ ! -t 0 ]]; then
-        info "Not running interactively; leaving your login shell as ${SHELL:-unknown}"
-        return 0
-    fi
-
-    read -r -p "Make zsh your default shell? [y/N] " answer
+    printf '\n'
+    read -r -p "  Make zsh your default shell? [y/N] " answer
     [[ "${answer}" =~ ^[Yy] ]] || return 0
 
     if ! grep -qx "${zsh_path}" /etc/shells 2> /dev/null; then
-        echo "${zsh_path}" | as_root tee -a /etc/shells > /dev/null \
-            || { warn "Could not add ${zsh_path} to /etc/shells"; return 0; }
+        if ! have_root_access || ! echo "${zsh_path}" | as_root tee -a /etc/shells > /dev/null; then
+            warn "Could not add ${zsh_path} to /etc/shells"
+            return 0
+        fi
     fi
-    chsh -s "${zsh_path}" || warn "chsh failed; run 'chsh -s ${zsh_path}' yourself."
+    if chsh -s "${zsh_path}"; then
+        ok "zsh is now your default shell"
+    else
+        warn "chsh failed; run 'chsh -s ${zsh_path}' yourself."
+    fi
 }
 
 #
 # Main
 #
+mkdir -p "$(dirname "${LOG}")"
+: > "${LOG}"
+
 detect_platform
-info "Installing dotfiles from ${DOTFILES_DIR} (${PLATFORM}$([[ ${USER_ONLY} -eq 1 ]] && echo ', user only'))"
+printf '\n%sDotfiles%s for %s%s\n' "${BOLD}" "${RESET}" "$(platform_name)" \
+    "$([[ ${USER_ONLY} -eq 1 ]] && echo ' (user only)')"
+note "${DOTFILES_DIR}"
+printf '\n'
 
 if [[ ${USER_ONLY} -eq 0 ]]; then
     case "${PLATFORM}" in
@@ -276,10 +394,12 @@ if [[ ${USER_ONLY} -eq 0 ]]; then
 fi
 check_requirements
 link_files
-install_mise
-warm_up_zinit
+install_tools
+step "zsh plugins with zinit" warm_up_zinit \
+    || warn "zinit did not finish; it will retry when you start zsh."
 if [[ ${USER_ONLY} -eq 0 ]]; then
     change_shell
 fi
 
-info "Done. Start a new shell (or run: exec zsh)."
+printf '\n%sDone!%s Open a new terminal tab to start using it.\n' "${BOLD}" "${RESET}"
+note "Log: ${LOG/#${HOME}/\~}"
