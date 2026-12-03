@@ -56,5 +56,7 @@ dotfiles-update() {
   fi
 
   rm -rf "${ZSH_CACHE_DIR}/init" "${ZSH_CACHE_DIR}/completions"
+  # Force a full compinit rescan, since zsh-completions etc. may have changed
+  rm -f "${ZDOTDIR:-$HOME}"/.zcompdump{,.zwc}
   print -P "%F{green}Done. Run ${DOTFILES_DIR}/install.sh if new files were added, then restart your shell.%f"
 }

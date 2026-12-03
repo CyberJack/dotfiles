@@ -25,7 +25,7 @@ source "${ZINIT_HOME}/zinit.zsh"
 # ~/.local/bin is added here too, because non-login shells (exec zsh, some
 # editor terminals) don't read .zprofile and would otherwise not find mise.
 #
-typeset -gU path
+typeset -gU path fpath
 path=($HOME/.local/bin(N) $path)
 if (( ${+commands[mise]} )); then
     eval "$(mise activate zsh)"
@@ -53,6 +53,7 @@ _cached_completion() {
     if [[ ! -s $file || ${commands[$tool]:A} -nt $file ]]; then
         mkdir -p "${file:h}"
         "$@" >| "$file" 2>/dev/null || rm -f "$file"
+        _zcomp_stale=1  # new completion file: compinit must rescan $fpath
     fi
 }
 fpath=("${ZSH_CACHE_DIR}/completions" $fpath)
@@ -69,16 +70,15 @@ setopt pushdminus
 # History
 #
 HISTFILE=$HOME/.zsh_history
-HISTSIZE=10000
-SAVEHIST=10000
-setopt append_history
+# HISTSIZE > SAVEHIST leaves room for hist_expire_dups_first to drop
+# duplicates before unique entries when the file is trimmed.
+HISTSIZE=50000
+SAVEHIST=40000
 setopt extended_history
-setopt inc_append_history
 setopt hist_expire_dups_first
 setopt hist_ignore_dups
 setopt hist_ignore_space
-setopt inc_append_history
-setopt share_history
+setopt share_history  # implies appending; don't combine with inc_append_history
 
 #
 # FZF
@@ -87,7 +87,17 @@ export FZF_DEFAULT_COMMAND="fd --type f --hidden --follow --exclude .git --exclu
 export FZF_CTRL_T_COMMAND="${FZF_DEFAULT_COMMAND}"
 export FZF_ALT_C_COMMAND="fd -t d ."
 export FZF_CTRL_T_OPTS="--preview '(bat --style=numbers,changes --wrap never --color always {} 2> /dev/null || cat {} || tree -C {}) 2> /dev/null | head -200' --bind '?:toggle-preview' --bind 'enter:execute(vim {+} < /dev/tty)+abort'"
-export FZF_CTRL_R_OPTS="--preview 'echo {}' --preview-window down:5:hidden:wrap --bind '?:toggle-preview' --bind 'ctrl-y:execute-silent(echo -n {2..} | clip.exe)+abort' --color header:italic --header 'Press CTRL-Y to copy command into clipboard'"
+if [[ $OSTYPE == darwin* ]]; then
+    _fzf_clip=pbcopy
+elif (( ${+commands[clip.exe]} )); then
+    _fzf_clip=clip.exe
+elif (( ${+commands[wl-copy]} )); then
+    _fzf_clip=wl-copy
+else
+    _fzf_clip='xclip -selection clipboard'
+fi
+export FZF_CTRL_R_OPTS="--preview 'echo {}' --preview-window down:5:hidden:wrap --bind '?:toggle-preview' --bind 'ctrl-y:execute-silent(echo -n {2..} | ${_fzf_clip})+abort' --color header:italic --header 'Press CTRL-Y to copy command into clipboard'"
+unset _fzf_clip
 
 #
 # Colors: use the $fg[color]/$bg[color] arrays from OMZL::spectrum.zsh
@@ -133,8 +143,16 @@ _cached_completion rg rg --generate complete-zsh
 #
 # Missing completions for plugins
 #
-zinit as'completion' depth'1' wait'0a' lucid for \
+# Loaded synchronously (not turbo): these only add files to $fpath, which is
+# cheap, and compinit below must see them.
+zinit as'completion' for \
     https://raw.githubusercontent.com/bootandy/dust/refs/heads/master/completions/_dust
+
+zinit depth'1' light-mode for \
+    id-as'zsh-completions' \
+        blockf \
+        atpull'zinit creinstall -q .' \
+        @zsh-users/zsh-completions
 
 #
 # Oh My Zsh plugins
@@ -172,21 +190,29 @@ zinit depth'1' wait'0c' lucid light-mode for \
         atload'!_zsh_autosuggest_start' \
         @zsh-users/zsh-autosuggestions
 
-zinit depth'1' wait'0c' lucid light-mode for \
-    id-as'zsh-completions' \
-        blockf \
-        atpull'zinit creinstall -q .' \
-        atload'zicompinit; zicdreplay' \
-        @zsh-users/zsh-completions
-
 #
-# Safety net: guarantee compinit runs and all completions registered by
-# the zinit blocks above (including any that finished after the
-# zsh-completions plugin's own atload) actually get picked up.
-# skip_global_compinit=1 in .zshenv means nothing else calls this for us.
+# Completion system: initialised exactly once, here. All completion sources
+# ($fpath entries) are in place by now; turbo plugins loaded later call the
+# real compdef directly. skip_global_compinit=1 in .zshenv means nothing
+# else calls this for us.
+#
+# The full check (rescan $fpath + compaudit) runs when the dump is missing,
+# older than a day, or a new completion file was generated above; otherwise
+# the dump is loaded as-is with -C.
 #
 autoload -Uz compinit
-compinit
+() {
+    local dump="${ZDOTDIR:-$HOME}/.zcompdump"
+    local -a fresh=( $dump(N.mh-24) )
+    if (( ${#fresh} && ! ${+_zcomp_stale} )); then
+        compinit -C -d "$dump"
+    else
+        compinit -d "$dump"
+        touch "$dump"  # compinit leaves an unchanged dump untouched
+    fi
+    [[ -s $dump.zwc && $dump.zwc -nt $dump ]] || zcompile "$dump"
+}
+unset _zcomp_stale
 zinit cdreplay -q
 
 #
@@ -207,7 +233,7 @@ zstyle ':bracketed-paste-magic' active-widgets '.self-*'
 #
 # Aliasses
 #
-if command -v lsd > /dev/null 2>&1; then
+if (( ${+commands[lsd]} )); then
     alias ls='lsd'
     alias ll='lsd -alFhg --header --date +"%d %b %Y %T" --git'
 fi
@@ -216,9 +242,6 @@ fi
 # Functions
 #
 [[ -f ${HOME}/.zsh/functions.zsh ]] && source ${HOME}/.zsh/functions.zsh
-
-# https://wiki.archlinux.org/index.php/zsh#Persistent_rehash
-zstyle ':completion:*' rehash true
 
 # Welcome (skipped while the installer warms up zinit)
 if [[ -z $DOTFILES_NO_WELCOME ]] && type "cowsay" > /dev/null; then

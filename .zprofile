@@ -6,7 +6,8 @@
 
 # Only force en_US.UTF-8 if it's actually installed (minimal Docker/WSL
 # images often lack it, which makes every locale-aware tool warn/fail).
-if locale -a 2>/dev/null | grep -qi '^en_US\.utf8$\|^en_US\.UTF-8$'; then
+# macOS always ships it, so skip the locale -a | grep there.
+if [[ $OSTYPE == darwin* ]] || locale -a 2>/dev/null | grep -qi '^en_US\.utf8$\|^en_US\.UTF-8$'; then
   export LC_ALL=en_US.UTF-8
   export LANG=en_US.UTF-8
 elif locale -a 2>/dev/null | grep -qi '^C\.utf8$\|^C\.UTF-8$'; then
@@ -24,7 +25,18 @@ typeset -gU cdpath fpath path
 # Done before building $path below so mise's tools take precedence.
 for __brew_prefix in /opt/homebrew /usr/local; do
   if [[ -x "${__brew_prefix}/bin/brew" ]]; then
-    eval "$(${__brew_prefix}/bin/brew shellenv)"
+    # Cache the shellenv output; regenerated when brew itself is updated.
+    __brew_env="${XDG_CACHE_HOME:-$HOME/.cache}/zsh/init/brew.zsh"
+    if [[ ! -s $__brew_env || ${__brew_prefix}/bin/brew -nt $__brew_env ]]; then
+      mkdir -p "${__brew_env:h}"
+      "${__brew_prefix}/bin/brew" shellenv zsh >| "$__brew_env" 2>/dev/null || rm -f "$__brew_env"
+    fi
+    if [[ -s $__brew_env ]]; then
+      source "$__brew_env"
+    else
+      eval "$(${__brew_prefix}/bin/brew shellenv)"
+    fi
+    unset __brew_env
     fpath=("${__brew_prefix}/share/zsh/site-functions" $fpath)
     break
   fi

@@ -8,7 +8,13 @@ skip_global_compinit=1
 # http://disq.us/p/f55b78
 setopt noglobalrcs
 
-export SYSTEM=$(uname -s)
+# Derived from zsh's built-in $OSTYPE instead of forking uname(1) for every
+# zsh process (scripts included).
+case $OSTYPE in
+  darwin*) export SYSTEM=Darwin ;;
+  linux*)  export SYSTEM=Linux ;;
+  *)       export SYSTEM=$(uname -s) ;;
+esac
 
 # https://github.com/sorin-ionescu/prezto/blob/master/runcoms/zshenv
 # Ensure that a non-login, non-interactive shell has a defined environment.
