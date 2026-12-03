@@ -5,14 +5,10 @@
 #
 ZINIT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git"
 if [[ ! -f ${ZINIT_HOME}/zinit.zsh ]]; then
-    mkdir -p "$(dirname $ZINIT_HOME)"
+    mkdir -p "${ZINIT_HOME:h}"
     if ! git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"; then
         print -P "%F{red}zinit clone failed - skipping plugin setup for this session%f" >&2
         return
-    fi
-
-    if [[ ! -d $(dirname $ZINIT_HOME)/polaris/bin ]]; then
-        mkdir -p $(dirname $ZINIT_HOME)/polaris/bin
     fi
 fi
 
@@ -23,14 +19,39 @@ fi
 
 source "${ZINIT_HOME}/zinit.zsh"
 
-#autoload -Uz _zinit
-#(( ${+_comps} )) && _comps[zinit]=_zinit
+#
+# mise: per-user CLI tools, see ~/.config/mise/config.toml
+# The shims (for non-interactive shells) are added to $PATH in .zprofile.
+#
+if (( ${+commands[mise]} )); then
+    eval "$(mise activate zsh)"
+fi
 
-# Load a few important annexes, without Turbo
-# (this is currently required for annexes)
-zinit light-mode for \
-    zdharma-continuum/zinit-annex-as-monitor \
-    zdharma-continuum/zinit-annex-bin-gem-node
+# Source a tool's generated init script, regenerating the cached copy only
+# when it is missing or the tool's binary is newer than the cache.
+#   _cached_init <tool> <command...>
+_cached_init() {
+    local tool=$1 file="${ZSH_CACHE_DIR}/init/$1.zsh"; shift
+    (( ${+commands[$tool]} )) || return 0
+    if [[ ! -s $file || ${commands[$tool]:A} -nt $file ]]; then
+        mkdir -p "${file:h}"
+        "$@" >| "$file" 2>/dev/null || { rm -f "$file"; return 0; }
+    fi
+    source "$file"
+}
+
+# Same idea for completion functions; the directory is added to $fpath
+# before compinit runs further down.
+#   _cached_completion <tool> <command...>
+_cached_completion() {
+    local tool=$1 file="${ZSH_CACHE_DIR}/completions/_$1"; shift
+    (( ${+commands[$tool]} )) || return 0
+    if [[ ! -s $file || ${commands[$tool]:A} -nt $file ]]; then
+        mkdir -p "${file:h}"
+        "$@" >| "$file" 2>/dev/null || rm -f "$file"
+    fi
+}
+fpath=("${ZSH_CACHE_DIR}/completions" $fpath)
 
 #
 # General settings
@@ -66,17 +87,15 @@ export FZF_CTRL_R_OPTS="--preview 'echo {}' --preview-window down:5:hidden:wrap 
 
 #
 # Colors: use the $fg[color]/$bg[color] arrays from OMZL::spectrum.zsh
-# (loaded above) instead of hand-rolled ANSI exports, e.g. $fg[red].
-# The welcome banner below has been updated to use these.
+# (loaded below) instead of hand-rolled ANSI exports, e.g. $fg[red].
 #
-# Prompt
+
 #
-zinit lucid from'gh-r' as'null' for \
-    id-as'oh-my-posh' \
-        mv'posh-* -> oh-my-posh' \
-        sbin"oh-my-posh" \
-        atload'eval "$(oh-my-posh init zsh --config ${HOME}/.zsh/themes/theme.omp.json)"' \
-        @JanDeDobbeleer/oh-my-posh
+# Prompt (not cached: oh-my-posh sets up per-session state on init)
+#
+if (( ${+commands[oh-my-posh]} )); then
+    eval "$(oh-my-posh init zsh --config ${HOME}/.zsh/themes/theme.omp.json)"
+fi
 
 #
 # Oh My Zsh libs
@@ -94,86 +113,18 @@ zinit light-mode for \
     OMZL::termsupport.zsh
 
 #
-# Programs
+# Programs (installed by mise): shell integration and completions
 #
-zinit as'null' depth'1' wait'0a' lucid from='gh-r' light-mode for \
-    id-as'age' \
-        sbin'**/age*' \
-        @FiloSottile/age \
-    id-as'asdf' \
-        sbin'asdf' \
-        atclone'./*sdf completion zsh > _asdf; zinit creinstall -q .' \
-        @asdf-vm/asdf \
-    id-as'bat' \
-        sbin"**/bat" \
-        atclone'mv bat*/autocomplete/bat.zsh _bat 2>/dev/null; zinit creinstall -q .' \
-        atpull'%atclone' \
-        atload'export MANPAGER="bat --plain"' \
-        @sharkdp/bat \
-    id-as'delta' \
-        sbin'**/delta' \
-        atclone'./*/delta --generate-completion zsh > _delta; zinit creinstall -q .' \
-        atpull'%atclone' \
-        @dandavison/delta \
-    id-as'doggo' \
-        sbin'**/doggo' \
-        atclone'./do*/doggo completions zsh > _doggo; zinit creinstall -q .' \
-        atpull'%atclone' \
-        nocompile \
-        @mr-karan/doggo \
-    id-as'duf' \
-        sbin'**/duf' \
-        @muesli/duf \
-    id-as'dust' \
-        sbin'**/dust' \
-        @bootandy/dust \
-    id-as'fd' \
-        sbin"**/fd" \
-        atclone'mv fd*/autocomplete/_fd . 2>/dev/null; zinit creinstall -q .' \
-        atpull'%atclone' \
-        @sharkdp/fd \
-    id-as'fzf' \
-        sbin'fzf' \
-        atclone'./fzf --zsh > fzf.zsh' \
-        atpull'%atclone' \
-        src'fzf.zsh' \
-        @junegunn/fzf \
-    id-as'glow' \
-        sbin'**/glow' \
-        atclone'mv glow*/completions/glow.zsh _glow 2>/dev/null; zinit creinstall -q .' \
-        atpull'%atclone' \
-        @charmbracelet/glow  \
-    id-as'hyperfine' \
-        sbin'**/hyperfine' \
-        atclone'mv hy*/autocomplete/_hyperfine . 2>/dev/null; zinit creinstall -q .' \
-        atpull'%atclone' \
-        @sharkdp/hyperfine \
-    id-as'jq' \
-        sbin'* -> jq' \
-        nocompile \
-        @jqlang/jq \
-    id-as'lsd' \
-        sbin"lsd" \
-        atclone'mv lsd*/autocomplete/_lsd . 2>/dev/null; zinit creinstall -q .' \
-        atpull'%atclone' \
-        @lsd-rs/lsd \
-    id-as'ripgrep' \
-        sbin'**/rg' \
-        atclone'mv ripgrep*/complete/_rg . 2>/dev/null; zinit creinstall -q .' \
-        atpull'%atclone' \
-        @BurntSushi/ripgrep \
-    id-as'yazi' \
-        sbin'**/yazi' \
-        atclone'mv completions/_yazi . 2>/dev/null; zinit creinstall -q .' \
-        atpull'%atclone' \
-        @sxyazi/yazi \
-    id-as'zoxide' \
-        sbin'**/zoxide' \
-        atclone'./zoxide init zsh > init.zsh; mv completions/_zoxide . 2>/dev/null; zinit creinstall -q .' \
-        atpull'%atclone' \
-        src'init.zsh' \
-        nocompile'!' \
-        @ajeetdsouza/zoxide
+(( ${+commands[bat]} )) && export MANPAGER="bat --plain"
+_cached_init fzf fzf --zsh
+_cached_init zoxide zoxide init zsh
+
+_cached_completion bat bat --completion zsh
+_cached_completion delta delta --generate-completion zsh
+_cached_completion doggo doggo completions zsh
+_cached_completion fd fd --gen-completions zsh
+_cached_completion glow glow completion zsh
+_cached_completion rg rg --generate complete-zsh
 
 #
 # Missing completions for plugins
@@ -189,8 +140,12 @@ zinit wait'0b' lucid light-mode for \
     OMZP::catimg \
     OMZP::command-not-found \
     OMZP::extract \
-    OMZP::safe-paste \
-    OMZP::ssh-agent
+    OMZP::safe-paste
+
+# macOS has its own Keychain-backed ssh-agent
+if [[ "$SYSTEM" == "Linux" ]]; then
+    zinit wait'0b' lucid light-mode for OMZP::ssh-agent
+fi
 
 # systemd plugin only makes sense where systemd actually runs
 if [[ -d /run/systemd/system ]]; then
@@ -258,38 +213,11 @@ fi
 #
 [[ -f ${HOME}/.zsh/functions.zsh ]] && source ${HOME}/.zsh/functions.zsh
 
-#
-# MC fix
-#
-if [[ -n $MC_SID || -n $MC_TMPDIR ]]; then
-    # Only wrap once
-    if [[ -z $_MC_PRECMD_WRAPPED ]]; then
-        # Save original precmd functions
-        _MC_ORIGINAL_PRECMD=($precmd_functions)
-        
-        # Wrapper that filters escape sequences
-        _mc_filtered_precmd() {
-            local func output
-            for func in $_MC_ORIGINAL_PRECMD; do
-                output=$(eval "$func" 2>/dev/null)
-                # Only output non-escape sequences
-                if [[ $output != $'\e'* ]] && [[ $output != $'\033'* ]]; then
-                    [[ -n $output ]] && print -n "$output"
-                fi
-            done
-        }
-        
-        # Replace precmd_functions with filtered version
-        precmd_functions=(_mc_filtered_precmd)
-        export _MC_PRECMD_WRAPPED=1
-    fi
-fi
-
 # https://wiki.archlinux.org/index.php/zsh#Persistent_rehash
 zstyle ':completion:*' rehash true
 
-# Welcome
-if type "cowsay" > /dev/null; then
+# Welcome (skipped while the installer warms up zinit)
+if [[ -z $DOTFILES_NO_WELCOME ]] && type "cowsay" > /dev/null; then
     if type "fortune" > /dev/null; then
         if type "clear" > /dev/null; then
             clear
@@ -302,6 +230,11 @@ if type "cowsay" > /dev/null; then
         echo -ne "${fg[red]}Uptime is: \t${fg[cyan]}"; upinfo; echo "${reset_color}"
     fi
 fi
+
+#
+# Machine-specific settings, not part of the dotfiles repository
+#
+[[ -f ${HOME}/.zshrc.local ]] && source ${HOME}/.zshrc.local
 
 # zprof
 

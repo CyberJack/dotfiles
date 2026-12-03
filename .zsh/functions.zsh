@@ -30,19 +30,31 @@ y() {
   rm -f -- "$tmp"
 }
 
-#
-# Allow Midnight Commander to quit into last used directory
-#
-if [[ -d "/opt/homebrew/Cellar" ]]; then
-    . /opt/homebrew/Cellar/midnight-commander/**/libexec/mc/mc.sh
-elif [[ -d "/usr/local/Cellar/midnight-commander" ]]; then
-    . /usr/local/Cellar/midnight-commander/**/libexec/mc/mc.sh
-elif [[ -f "/usr/local/mc/share/mc/bin/mc.sh" ]]; then
-    . /usr/local/mc/share/mc/bin/mc.sh
-elif [[ -f "/usr/local/share/mc/bin/mc.sh" ]]; then
-    . /usr/local/share/mc/bin/mc.sh
-elif [[ -f "/usr/share/mc/bin/mc.sh" ]]; then
-    . /usr/share/mc/bin/mc.sh
-elif [[ -f "/usr/lib/mc/mc.sh" ]]; then
-    . /usr/lib/mc/mc.sh
-fi
+# Repository these dotfiles are linked from (~/.zsh is a symlink into it)
+typeset -g DOTFILES_DIR="${${(%):-%x}:A:h:h}"
+
+# Update everything: the dotfiles themselves, mise and its tools, zinit and
+# its plugins, and Homebrew on macOS. Cached init scripts and completions are
+# cleared so the next shell regenerates them.
+dotfiles-update() {
+  print -P "%F{cyan}==> dotfiles%f"
+  git -C "$DOTFILES_DIR" pull --ff-only || return 1
+
+  if (( ${+commands[mise]} )); then
+    print -P "%F{cyan}==> mise%f"
+    mise self-update --yes
+    mise upgrade --yes
+  fi
+
+  print -P "%F{cyan}==> zinit%f"
+  zinit self-update
+  zinit update --all --parallel
+
+  if [[ "$SYSTEM" == "Darwin" ]] && (( ${+commands[brew]} )); then
+    print -P "%F{cyan}==> brew%f"
+    brew upgrade
+  fi
+
+  rm -rf "${ZSH_CACHE_DIR}/init" "${ZSH_CACHE_DIR}/completions"
+  print -P "%F{green}Done. Run ${DOTFILES_DIR}/install.sh if new files were added, then restart your shell.%f"
+}

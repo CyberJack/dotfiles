@@ -1,7 +1,3 @@
-[user]
-    name = ""
-    email = ""
-
 [alias]
     # View abbreviated SHA, description, and history graph of the latest 20 commits
     # l = log --pretty=oneline -n 20 --graph --abbrev-commit
@@ -221,3 +217,7 @@
 [protocol "file"]
     allow = always
 
+# Machine-specific settings (user.name, user.email, includeIf, ...).
+# Kept last so it can override anything above; ignored when missing.
+[include]
+    path = ~/.config/git/config.local

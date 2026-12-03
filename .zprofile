@@ -19,26 +19,10 @@ export GOPATH=$HOME/go
 # eliminates duplicates in *paths
 typeset -gU cdpath fpath path
 
-# Zsh search path for executable
-path=(
-  $HOME/{,s}bin(N)
-  $GOPATH/bin
-  /opt/{homebrew,local}/{,s}bin(N)
-  /usr/local/{,s}bin(N)
-  /usr/games
-  ${ASDF_DATA_DIR:-$HOME/.asdf}/shims
-  $path
-)
-
-fpath=(
-  $HOME/.zsh/completions
-  $fpath
-)
-
-# Homebrew / Linuxbrew, if installed. Checked as a file test rather than
+# Homebrew (macOS), if installed. Checked as a file test rather than
 # `command -v brew` since brew's own bin dir isn't on $PATH yet at this point.
-# Covers: macOS Apple Silicon, macOS Intel, and Linuxbrew (Ubuntu/WSL2).
-for __brew_prefix in /opt/homebrew /usr/local /home/linuxbrew/.linuxbrew; do
+# Done before building $path below so mise's tools take precedence.
+for __brew_prefix in /opt/homebrew /usr/local; do
   if [[ -x "${__brew_prefix}/bin/brew" ]]; then
     eval "$(${__brew_prefix}/bin/brew shellenv)"
     fpath=("${__brew_prefix}/share/zsh/site-functions" $fpath)
@@ -47,11 +31,25 @@ for __brew_prefix in /opt/homebrew /usr/local /home/linuxbrew/.linuxbrew; do
 done
 unset __brew_prefix
 
+# Zsh search path for executable
+path=(
+  $HOME/{,s}bin(N)
+  $HOME/.local/bin
+  ${XDG_DATA_HOME:-$HOME/.local/share}/mise/shims
+  $GOPATH/bin
+  /opt/{homebrew,local}/{,s}bin(N)
+  /usr/local/{,s}bin(N)
+  /usr/games
+  $path
+)
+
+fpath=(
+  $HOME/.zsh/completions
+  $fpath
+)
+
 # Editor
 export VISUAL=vim
-#if command -v micro > /dev/null 2>&1; then
-#  export VISUAL=micro
-#fi
 export EDITOR=$VISUAL
 
 # Setup ZSH cache directory

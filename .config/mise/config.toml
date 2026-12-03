@@ -1,0 +1,20 @@
+# Per-user CLI tools, installed by mise into ~/.local/share/mise.
+# Update with `mise upgrade` (or `dotfiles-update`). Pin a tool by replacing
+# "latest" with a version, e.g. jq = "1.7".
+[tools]
+age = "latest"
+bat = "latest"
+delta = "latest"
+doggo = "latest"
+duf = "latest"
+dust = "latest"
+fd = "latest"
+fzf = "latest"
+glow = "latest"
+hyperfine = "latest"
+jq = "latest"
+lsd = "latest"
+oh-my-posh = "latest"
+ripgrep = "latest"
+yazi = "latest"
+zoxide = "latest"
