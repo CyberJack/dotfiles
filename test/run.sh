@@ -8,10 +8,11 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-# The official Arch image is x86-64 only; on ARM hosts use LinuxServer.io's
-# Arch base image, which is published for arm64.
+# The official Arch image is x86-64 only; on ARM hosts use an Arch Linux ARM
+# image (rebuilt monthly). lsiobase/arch:arm64v8-latest also works and, as it
+# lacks /etc/os-release, tests the installer's package manager fallback.
 case "$(uname -m)" in
-    arm64|aarch64) arch_image=lsiobase/arch:arm64v8-latest ;;
+    arm64|aarch64) arch_image=ogarcia/archlinux:devel ;;
     *)             arch_image=archlinux:latest ;;
 esac
 

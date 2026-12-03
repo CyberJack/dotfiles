@@ -73,7 +73,7 @@ Move such lines to `~/.zshrc.local`, or configure the tool not to edit your shel
 
 ## Testing
 
-`test/run.sh` runs the installer in clean Arch, Debian and Fedora containers (requires Docker). On ARM hosts it uses `lsiobase/arch` instead of the x86-64-only official Arch image:
+`test/run.sh` runs the installer in clean Arch, Debian and Fedora containers (requires Docker). On ARM hosts it uses `ogarcia/archlinux:devel` instead of the x86-64-only official Arch image:
 
 ```sh
 test/run.sh                 # all distributions
