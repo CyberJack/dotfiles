@@ -9,13 +9,7 @@
     autoload -U zrecompile
     local ZSHCONFIG=~/.zsh
 
-    # Compile zcompdump, if modified, to increase startup speed.
-    zcompdump="${ZDOTDIR:-$HOME}/.zcompdump"
-    if [[ -s "$zcompdump" && (! -s "${zcompdump}.zwc" || "$zcompdump" -nt "${zcompdump}.zwc") ]]; then
-        zrecompile -pq "$zcompdump"
-    fi
-
-    # zcompile .zshrc
+    # zcompile the startup files (.zcompdump is compiled by .zshrc)
     zrecompile -pq ${ZDOTDIR:-${HOME}}/.zshrc
     zrecompile -pq ${ZDOTDIR:-${HOME}}/.zprofile
     zrecompile -pq ${ZDOTDIR:-${HOME}}/.zshenv

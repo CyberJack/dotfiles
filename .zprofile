@@ -51,7 +51,7 @@ path=(
   $GOPATH/bin
   /opt/{homebrew,local}/{,s}bin(N)
   /usr/local/{,s}bin(N)
-  /usr/games
+  /usr/games(N)
   $path
 )
 

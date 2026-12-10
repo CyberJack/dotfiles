@@ -65,6 +65,7 @@ setopt auto_cd
 setopt auto_pushd
 setopt pushd_ignore_dups
 setopt pushdminus
+setopt interactive_comments  # allow `# comments` in pasted commands
 
 #
 # History
@@ -78,6 +79,9 @@ setopt extended_history
 setopt hist_expire_dups_first
 setopt hist_ignore_dups
 setopt hist_ignore_space
+setopt hist_reduce_blanks
+setopt hist_find_no_dups  # skip duplicates when searching history
+setopt hist_verify        # show !! / !$ expansions before running them
 setopt share_history  # implies appending; don't combine with inc_append_history
 
 #
@@ -118,9 +122,7 @@ fi
 zinit light-mode for \
     OMZL::clipboard.zsh \
     OMZL::completion.zsh \
-    OMZL::correction.zsh \
     OMZL::functions.zsh \
-    OMZL::git.zsh \
     OMZL::grep.zsh \
     OMZL::key-bindings.zsh \
     OMZL::spectrum.zsh \
@@ -129,7 +131,11 @@ zinit light-mode for \
 #
 # Programs (installed by mise): shell integration and completions
 #
-(( ${+commands[bat]} )) && export MANPAGER="bat --plain"
+# col strips man's overstrike formatting so bat can highlight the page itself
+if (( ${+commands[bat]} )); then
+    export MANPAGER="sh -c 'col -bx | bat -l man -p'"
+    export MANROFFOPT="-c"
+fi
 _cached_init fzf fzf --zsh
 _cached_init zoxide zoxide init zsh
 
