@@ -27,14 +27,15 @@ LINKS=(
     .config/git/config
     .config/git/ignore
     .config/mise/config.toml
+    .config/fastfetch/config.jsonc
 )
 LINUX_LINKS=(
     .config/terminator/config
 )
 
 # Packages installed by the system package manager (not with --user-only)
-LINUX_PACKAGES=(zsh git curl tar cowsay fortune-mod figlet)
-MACOS_PACKAGES=(cowsay fortune figlet)
+LINUX_PACKAGES=(zsh git curl tar)
+MACOS_PACKAGES=()
 
 #
 # Output
@@ -247,6 +248,7 @@ install_macos_packages() {
         [[ -n "${brew}" ]] || die "Homebrew installation failed."
     fi
 
+    [[ ${#MACOS_PACKAGES[@]} -gt 0 ]] || return 0
     step "Homebrew packages: ${MACOS_PACKAGES[*]}" "${brew}" install --quiet "${MACOS_PACKAGES[@]}" \
         || warn "Install these yourself: brew install ${MACOS_PACKAGES[*]}"
 }

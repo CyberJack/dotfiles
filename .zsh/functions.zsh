@@ -15,10 +15,6 @@ function mktbz() {
   tar cvjf "${1%%/}.tar.bz2" "${1%%/}/";
 }
 
-function upinfo () {
-  echo -ne "\t ";uptime | awk /'up/ {print $3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13}'
-}
-
 # yazi: cd the shell into wherever you were browsing on quit (official wrapper,
 # see https://yazi-rs.github.io/docs/quick-start#shell-wrapper)
 y() {

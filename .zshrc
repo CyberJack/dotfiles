@@ -250,14 +250,9 @@ fi
 [[ -f ${HOME}/.zsh/functions.zsh ]] && source ${HOME}/.zsh/functions.zsh
 
 # Welcome, only in a top-level shell (skipped while the installer warms up zinit)
-if [[ -z $DOTFILES_NO_WELCOME && $SHLVL -eq 1 ]] && type "cowsay" > /dev/null; then
-    if type "fortune" > /dev/null; then
-        fortune -s | cowsay -W 80 -f moose -y
-        echo -e "${fg[red]}Host:\t\t\t${fg[cyan]}$HOST${reset_color}"
-        echo -ne "${fg[red]}Today is:\t\t${fg[cyan]}$(date)${reset_color}\n"
-        echo -e "${fg[red]}Kernel Information: \t${fg[cyan]}$(uname -smr)${reset_color}"
-        echo -ne "${fg[red]}Uptime is: \t${fg[cyan]}"; upinfo; echo "${reset_color}"
-    fi
+# See ~/.config/fastfetch/config.jsonc
+if [[ -z $DOTFILES_NO_WELCOME && $SHLVL -eq 1 ]] && (( ${+commands[fastfetch]} )); then
+    fastfetch
 fi
 
 #

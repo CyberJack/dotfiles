@@ -10,7 +10,7 @@ Don’t blindly use my settings unless you know what that entails. Use at your o
 * **zsh** with [zinit](https://github.com/zdharma-continuum/zinit) for plugins (Oh My Zsh libraries, autosuggestions, syntax highlighting, completions)
 * **[oh-my-posh](https://ohmyposh.dev)** prompt, theme in `.zsh/themes/theme.omp.json`
 * **[mise](https://mise.jdx.dev)** for command line tools, installed per user in your home directory:
-  age, bat, delta, doggo, duf, dust, fd, fzf, glow, hyperfine, jq, lsd, ripgrep, yazi and zoxide.
+  age, bat, delta, doggo, duf, dust, fastfetch, fd, fzf, glow, hyperfine, jq, lsd, ripgrep, yazi and zoxide.
   The list lives in `.config/mise/config.toml`.
 * git configuration with aliases in `.config/git/config`
 
@@ -24,9 +24,9 @@ cd ~/.dotfiles
 
 The installer:
 
-1. Installs the basics with the system package manager: `zsh git curl tar cowsay fortune-mod figlet`
+1. Installs the basics with the system package manager: `zsh git curl tar`
    (pacman, dnf or apt, using `sudo` unless you are root).
-   On macOS it installs the Xcode command line tools and Homebrew if needed, then `cowsay fortune figlet`.
+   On macOS it installs the Xcode command line tools and Homebrew if needed.
 2. Symlinks the dotfiles into your home directory. Anything already in the way is moved to `~/.dotfiles-backup/<timestamp>/`.
    If you had a git config with a name and email, those are kept in `~/.config/git/config.local`.
 3. Installs mise into `~/.local/bin/mise` and the tools listed above.
@@ -44,7 +44,7 @@ On shared or centrally managed machines (Puppet, Ansible, …) use:
 ```
 
 This only touches your home directory: no `sudo`, no package manager, no Homebrew and no `chsh`.
-It needs `zsh`, `git`, `curl` and `tar` to be installed already. Without `cowsay` and `fortune` the welcome message is skipped.
+It needs `zsh`, `git`, `curl` and `tar` to be installed already.
 
 ## Update
 

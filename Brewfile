@@ -14,18 +14,12 @@ brew "blueutil"
 brew "bpytop"
 # Manage your dotfiles across multiple diverse machines, securely
 brew "chezmoi"
-# Configurable talking characters in ASCII art
-brew "cowsay"
 # Top-like interface for container metrics
 brew "ctop"
 # Tool for exploring each layer in a docker image
 brew "dive"
 # Modern replacement for 'ls'
 brew "exa"
-# Banner-like program prints strings as ASCII art
-brew "figlet"
-# Infamous electronic fortune-cookie generator
-brew "fortune"
 # Command-line fuzzy finder written in Go
 brew "fzf"
 # Distributed revision control system
