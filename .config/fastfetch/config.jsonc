@@ -52,7 +52,10 @@
         "format": "{ifname}: {ipv6}  {#2}[MTU:{mtu}]"
     },
     "dns",
-    "battery",
+    {
+        "type": "battery",
+        "key": "Battery  "
+    },
     "poweradapter",
     {
         "type": "colors",
