@@ -1,30 +1,64 @@
-// Welcome message shown by .zshrc in every top-level shell.
-// Only fast, local modules: no network (PublicIP, Weather), no package counts
-// (slow with Homebrew) and no GPU/display probing. Run `fastfetch --stat` to
-// see how long each module takes.
 {
-  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/master/doc/json_schema.json",
   "logo": {
-    "type": "small",
-    "padding": { "top": 1, "right": 3 }
+      "type": "small",
+      "padding": {
+          "top": 1,
+          "right": 3
+      }
   },
   "display": {
-    "separator": "  ",
-    "key": { "width": 10 },
-    "color": { "keys": "red", "title": "cyan" }
+      "separator": "  ",
+      "key": { "width": 10 },
+      "color": { "keys": "red", "title": "cyan" }
   },
   "modules": [
     "title",
     "separator",
     "os",
-    "host",
+    {
+        "type": "title",
+        "key": "Hostname",
+        "format": "{host-name}"
+    },
     "kernel",
-    { "type": "uptime", "key": "Uptime" },
-    { "type": "datetime", "key": "Date", "format": "{year}-{month-pretty}-{day-pretty} {hour-pretty}:{minute-pretty}" },
-    "cpu",
-    { "type": "memory", "key": "Memory" },
-    { "type": "disk", "key": "Disk", "folders": "/" },
-    { "type": "localip", "key": "IP", "showIpv6": false },
-    "battery"
+    "memory",
+    "swap",
+    {
+        "type": "uptime",
+        "key": "Uptime"
+    },
+    {
+        "type": "datetime",
+        "key": "Date",
+        "format": "{year}-{month-pretty}-{day-pretty} {hour-pretty}:{minute-pretty}"
+    },
+    {
+        "type": "localip",
+        "key": "IPv4",
+        "showPrefixLen": true,
+        "showIpv4": true,
+        "showIpv6": false,
+        "showMtu": true,
+        "format": "{ifname}: {ipv4}  {#2}[MTU:{mtu}]"
+    },
+    {
+        "type": "localip",
+        "key": "IPv6",
+        "showPrefixLen": true,
+        "showIpv4": false,
+        "showIpv6": true,
+        "showMtu": true,
+        "format": "{ifname}: {ipv6}  {#2}[MTU:{mtu}]"
+    },
+    "dns",
+    "battery",
+    "poweradapter",
+    {
+        "type": "colors",
+        "paddingLeft": 10,
+        "symbol": "circle"
+    },
+    "break"
   ]
 }
