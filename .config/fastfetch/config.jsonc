@@ -10,7 +10,7 @@
   "display": {
       "separator": "  ",
       "key": { "width": 10 },
-      "color": { "keys": "red", "title": "cyan" }
+      "color": { "keys": "cyan", "title": "cyan" }
   },
   "modules": [
     "title",
@@ -56,7 +56,7 @@
     "poweradapter",
     {
         "type": "colors",
-        "paddingLeft": 10,
+        "paddingLeft": 9,
         "symbol": "circle"
     },
     "break"
