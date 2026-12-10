@@ -6,6 +6,12 @@ FROM ${BASE}
 COPY . /dotfiles
 RUN /dotfiles/install.sh
 
+# The installer must have downloaded every plugin: the first shell downloads
+# nothing and gets to the end of .zshrc (where the git wrapper is defined).
+RUN DOTFILES_NO_WELCOME=1 zsh -ic '@zinit-scheduler burst; [[ $(whence -w git) == "git: function" ]] || { echo ".zshrc did not finish"; exit 1; }' > /tmp/first-shell 2>&1; \
+    rc=$?; cat /tmp/first-shell; [ "$rc" -eq 0 ] || exit 1; \
+    ! grep -qE 'Downloading|Cloning' /tmp/first-shell || { echo "first shell still downloaded plugins"; exit 1; }
+
 # The shell must start cleanly and find the tools mise installed.
 RUN DOTFILES_NO_WELCOME=1 zsh -ic ' \
       for tool in age bat delta doggo duf dust fastfetch fd fzf glow hyperfine jq lsd oh-my-posh rg yazi zoxide; do \

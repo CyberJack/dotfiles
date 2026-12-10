@@ -351,7 +351,17 @@ install_tools() {
 warm_up_zinit() {
     # Loading .zshrc clones zinit; the burst runs all deferred (turbo) plugin
     # loads right away so everything is downloaded now, not in your first shell.
-    DOTFILES_NO_WELCOME=1 zsh -ic '@zinit-scheduler burst'
+    # A zinit bug aborts .zshrc after it installs a new plugin's completions
+    # (it can't unset completion names containing a comma, like cmake's), so
+    # one shell only gets a few plugins. Repeat until a shell adds nothing.
+    local dir="${XDG_DATA_HOME:-${HOME}/.local/share}/zinit" before after i
+    for i in {1..20}; do
+        before="$(ls "${dir}/plugins" "${dir}/snippets" 2>/dev/null || true)"
+        DOTFILES_NO_WELCOME=1 zsh -ic '@zinit-scheduler burst' || return 1
+        after="$(ls "${dir}/plugins" "${dir}/snippets" 2>/dev/null || true)"
+        [[ "${before}" == "${after}" ]] && return 0
+    done
+    return 1
 }
 
 change_shell() {
