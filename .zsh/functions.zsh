@@ -60,3 +60,21 @@ dotfiles-update() {
   rm -f "${ZDOTDIR:-$HOME}"/.zcompdump{,.zwc}
   print -P "%F{green}Done. Run ${DOTFILES_DIR}/install.sh if new files were added, then restart your shell.%f"
 }
+
+# Make `git push -f` / `--force` a safe force push: refuse to overwrite remote
+# commits you haven't fetched. Use `command git push --force` to really force.
+git() {
+  if [[ "$1" == push ]]; then
+    local -a args=(push)
+    local arg
+    for arg in "${@:2}"; do
+      case "$arg" in
+        -f|--force) args+=(--force-with-lease --force-if-includes) ;;
+        *) args+=("$arg") ;;
+      esac
+    done
+    command git "${args[@]}"
+  else
+    command git "$@"
+  fi
+}

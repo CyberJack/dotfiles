@@ -32,7 +32,7 @@
     c = clone --recursive
 
     # Commit all changes
-    ca = !git add -A && git commit -av
+    ca = !git add -A && git commit -v
 
     # Delete branches
     db = !"git branch -D $(git --no-pager branch -vv | fzf -m | awk '{print $1}' | sed \"s/.* //\")"
@@ -50,7 +50,20 @@
     aliases = config --get-regexp alias
 
     # Amend the currently staged files to the latest commit
-    amend = commit --amend --reuse-message=HEAD
+    amend = commit --amend --no-edit
+
+    # Undo the latest commit but keep its changes staged
+    undo = reset --soft HEAD~1
+
+    # Show the latest commit with changed files
+    last = log -1 --stat
+
+    # Commit everything as a quick save point, squash it later with `git reb`
+    wip = !git add -A && git commit -m wip --no-verify
+
+    # Continue or abort the current rebase
+    rc = rebase --continue
+    ra = rebase --abort
 
     # Credit an author on the latest commit
     credit = "!f() { git commit --amend --author \"$1 <$2>\" -C HEAD; }; f"
@@ -118,11 +131,15 @@
 
     # Speed up commands involving untracked files such as `git status`.
     # https://git-scm.com/docs/git-update-index#_untracked_cache
-    untrackedCache = false
+    untrackedCache = true
 
     # Auto-converting CRLF to LF line endings on commit
     # https://git-scm.com/docs/gitattributes#_checking_out_and_checking_in
     autocrlf = input
+
+[column]
+    # Show branch, tag and status listings in columns when they fit
+    ui = auto
 
 [color]
     # Use colors in Git commands that are capable of colored output when
@@ -152,6 +169,31 @@
     # Detect copies as well as renames
     renames = copies
     external = difft
+
+    # Better diffs where difftastic isn't used (log -p, show, add -p, ...)
+    algorithm = histogram
+    colorMoved = default
+    mnemonicPrefix = true
+
+[commit]
+    # Show the diff in the editor while writing the commit message
+    verbose = true
+
+[branch]
+    # List most recently committed branches first
+    sort = -committerdate
+
+[tag]
+    # Sort tags by version (v1.10 after v1.9)
+    sort = version:refname
+
+[transfer]
+    # Check objects for corruption on fetch and push
+    fsckObjects = true
+
+[submodule]
+    # Update submodules on switch, pull, checkout, reset, ...
+    recurse = true
 
 [diff "bin"]
     # Use `hexdump` to diff binary files
@@ -227,7 +269,7 @@
     pushInsteadOf = "github:"
     pushInsteadOf = "git://github.com/"
 
-[url "git://github.com/"]
+[url "https://github.com/"]
     insteadOf = "github:"
 
 [url "git@gist.github.com:"]
@@ -235,7 +277,7 @@
     pushInsteadOf = "gist:"
     pushInsteadOf = "git://gist.github.com/"
 
-[url "git://gist.github.com/"]
+[url "https://gist.github.com/"]
     insteadOf = "gist:"
 
 [url "git@gitlab.com:"]
@@ -243,11 +285,8 @@
     pushInsteadOf = "gitlab:"
     pushInsteadOf = "git://gitlab.com/"
 
-[url "git://gitlab.com/"]
+[url "https://gitlab.com/"]
     insteadOf = "gitlab:"
-
-[protocol "file"]
-    allow = always
 
 # Machine-specific settings (user.name, user.email, includeIf, ...).
 # Kept last so it can override anything above; ignored when missing.
