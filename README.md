@@ -71,6 +71,16 @@ Move such lines to `~/.zshrc.local`, or configure the tool not to edit your shel
 * Tools follow `latest`. To pin one, use a version instead, for example `jq = "1.7"`.
 * Shell completions and init scripts (fzf, zoxide, …) are generated once and cached in `~/.cache/zsh`.
 
+## Git
+
+The git config keeps history linear: `pull` rebases and `merge` only fast-forwards. Things to know:
+
+* `git push -f` and `git push --force` are turned into `--force-with-lease --force-if-includes` by a `git` function in `.zsh/functions.zsh`,
+  so a force push never overwrites remote commits you haven’t fetched. To really force, use `command git push --force`.
+* The wrapper only catches `-f` written on its own. A combined flag like `-uf` still does a plain force push.
+* `transfer.fsckObjects` checks objects on fetch and push, which can make a clone of a very old repository with slightly malformed objects fail.
+  Clone it with `git -c transfer.fsckObjects=false clone …` instead.
+
 ## Testing
 
 `test/run.sh` runs the installer in clean Arch, Debian and Fedora containers (requires Docker). On ARM hosts it uses `ogarcia/archlinux:devel` instead of the x86-64-only official Arch image:
