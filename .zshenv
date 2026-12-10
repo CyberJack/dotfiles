@@ -5,8 +5,9 @@
 # https://blog.patshead.com/2011/04/improve-your-oh-my-zsh-startup-time-maybe.html
 skip_global_compinit=1
 
-# http://disq.us/p/f55b78
-setopt noglobalrcs
+# Don't let macOS Terminal.app keep per-window history in ~/.zsh_sessions,
+# next to the shared history in ~/.zsh_history
+export SHELL_SESSIONS_DISABLE=1
 
 # Derived from zsh's built-in $OSTYPE instead of forking uname(1) for every
 # zsh process (scripts included).

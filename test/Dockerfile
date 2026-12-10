@@ -14,5 +14,9 @@ RUN DOTFILES_NO_WELCOME=1 zsh -ic ' \
       for f in cowsay fortune figlet; do command -v $f > /dev/null || { echo "missing: $f"; exit 1; }; done; \
       echo "all tools found"'
 
+# A login shell, which also reads the distribution's /etc/zprofile, must
+# start cleanly as well.
+RUN DOTFILES_NO_WELCOME=1 zsh -lic 'command -v bat > /dev/null && echo "login shell ok"'
+
 # Running the installer again must be a no-op.
 RUN /dotfiles/install.sh

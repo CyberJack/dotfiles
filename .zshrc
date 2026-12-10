@@ -249,13 +249,9 @@ fi
 #
 [[ -f ${HOME}/.zsh/functions.zsh ]] && source ${HOME}/.zsh/functions.zsh
 
-# Welcome (skipped while the installer warms up zinit)
-if [[ -z $DOTFILES_NO_WELCOME ]] && type "cowsay" > /dev/null; then
+# Welcome, only in a top-level shell (skipped while the installer warms up zinit)
+if [[ -z $DOTFILES_NO_WELCOME && $SHLVL -eq 1 ]] && type "cowsay" > /dev/null; then
     if type "fortune" > /dev/null; then
-        if type "clear" > /dev/null; then
-            clear
-        fi
-
         fortune -s | cowsay -W 80 -f moose -y
         echo -e "${fg[red]}Host:\t\t\t${fg[cyan]}$HOST${reset_color}"
         echo -ne "${fg[red]}Today is:\t\t${fg[cyan]}$(date)${reset_color}\n"
