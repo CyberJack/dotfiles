@@ -4,15 +4,16 @@
 
 # The host name is available as zsh's built-in $HOST; no need to fork hostname(1)
 
-# Only force en_US.UTF-8 if it's actually installed (minimal Docker/WSL
-# images often lack it, which makes every locale-aware tool warn/fail).
-# macOS always ships it, so skip the locale -a | grep there.
-if [[ $OSTYPE == darwin* ]] || locale -a 2>/dev/null | grep -qi '^en_US\.utf8$\|^en_US\.UTF-8$'; then
-  export LC_ALL=en_US.UTF-8
-  export LANG=en_US.UTF-8
-elif locale -a 2>/dev/null | grep -qi '^C\.utf8$\|^C\.UTF-8$'; then
-  export LC_ALL=C.UTF-8
-  export LANG=C.UTF-8
+# Keep a LANG set by the system (desktop session, ssh, locale.conf) and only
+# fall back to en_US.UTF-8, or C.UTF-8 when that isn't installed (minimal
+# Docker/WSL images often lack it). LC_ALL is never set: it overrides every
+# LC_* category and breaks per-category settings like LC_TIME.
+if [[ -z $LANG ]]; then
+  if [[ $OSTYPE == darwin* ]] || locale -a 2>/dev/null | grep -qi '^en_US\.utf8$\|^en_US\.UTF-8$'; then
+    export LANG=en_US.UTF-8
+  elif locale -a 2>/dev/null | grep -qi '^C\.utf8$\|^C\.UTF-8$'; then
+    export LANG=C.UTF-8
+  fi
 fi
 
 export GOPATH=$HOME/go
