@@ -190,7 +190,7 @@ as_root() {
 linux_package_install() {
     case "${PLATFORM}" in
         arch)
-            as_root pacman -Syu --needed --noconfirm "${LINUX_PACKAGES[@]}"
+            as_root pacman -Sy --needed --noconfirm "${LINUX_PACKAGES[@]}"
             ;;
         fedora)
             as_root dnf install -y "${LINUX_PACKAGES[@]}"
@@ -211,6 +211,7 @@ install_linux_packages() {
         warn "No root or sudo access, install these yourself: ${LINUX_PACKAGES[*]}"
         return 0
     fi
+
     step "System packages: ${LINUX_PACKAGES[*]}" linux_package_install \
         || warn "Install these yourself: ${LINUX_PACKAGES[*]}"
 }
