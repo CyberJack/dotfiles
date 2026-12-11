@@ -40,23 +40,26 @@
         "showIpv4": true,
         "showIpv6": false,
         "showMtu": true,
-        "format": "{ifname}: {ipv4}  {#2}[MTU:{mtu}]"
+        "format": "{ifname}: {ipv4} {#2}[MTU:{mtu}]"
     },
     {
         "type": "localip",
         "key": "IPv6",
         "showPrefixLen": true,
         "showIpv4": false,
-        "showIpv6": true,
+        "showIpv6": "ula",
         "showMtu": true,
-        "format": "{ifname}: {ipv6}  {#2}[MTU:{mtu}]"
+        "format": "{ifname}: {ipv6} {#2}[MTU:{mtu}]"
     },
     "dns",
     {
         "type": "battery",
-        "key": "Battery  "
+        "key": "Battery"
     },
-    "poweradapter",
+    {
+        "type": "poweradapter",
+        "key": "Adapter"
+    },
     {
         "type": "colors",
         "paddingLeft": 9,
