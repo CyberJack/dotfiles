@@ -1,71 +1,71 @@
 {
   "$schema": "https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/themes/schema.json",
+  "version": 3,
+  "final_space": true,
   "console_title_template": "{{if .Root}}Admin: {{end}} {{.Folder}}",
   "blocks": [
     {
       "type": "prompt",
       "alignment": "left",
+      "newline": true,
       "segments": [
         {
+          "type": "text",
           "style": "plain",
-          "foreground": "#ffffff",
-          "type": "text"
+          "foreground": "#ffffff"
         }
-      ],
-      "newline": true
+      ]
     },
     {
       "type": "prompt",
       "alignment": "left",
       "segments": [
         {
-          "properties": {
-            "home_icon": " \uf7dd ",
-            "mapped_locations": {
-              "~/.zsh": " \uf489 ",
-              "~/Development": " \ue796 "
-            },
-            "style": "full"
-          },
+          "type": "path",
           "style": "diamond",
-          "trailing_diamond": "\ue0b0",
-          "template": "{{ .Path }}",
           "foreground": "#ffffff",
           "background": "#185F7B",
-          "type": "path"
+          "template": "{{ .Path }} ",
+          "trailing_diamond": "\ue0b0",
+          "options": {
+            "home_icon": " \uf015  ",
+            "mapped_locations": {
+              "~/.zsh": " \ue795  ",
+              "~/Development": " \uf121  "
+            },
+            "style": "full"
+          }
         },
         {
-          "properties": {
+          "type": "git",
+          "style": "powerline",
+          "foreground": "#ffffff",
+          "background": "#6f42c1",
+          "template": " {{ .UpstreamIcon }}  {{ .HEAD }} {{ .BranchStatus }}{{ if .Working.Changed }} \uf044 {{ .Working.String }}{{ end }}{{ if and (.Working.Changed) (.Staging.Changed) }} |{{ end }}{{ if .Staging.Changed }} \uf045 {{ .Staging.String }}{{ end }}{{ if gt .StashCount 0 }} \uee9a {{ .StashCount }}{{ end }} ",
+          "powerline_symbol": "\ue0b0",
+          "options": {
             "fetch_stash_count": true,
             "fetch_status": true,
             "fetch_upstream_icon": true
           },
-          "style": "powerline",
-          "template": " {{ .UpstreamIcon }}{{ .HEAD }}{{ .BranchStatus }}{{ if .Working.Changed }} \uf044 {{ .Working.String }}{{ end }}{{ if and (.Working.Changed) (.Staging.Changed) }} |{{ end }}{{ if .Staging.Changed }} \uf046 {{ .Staging.String }}{{ end }}{{ if gt .StashCount 0 }} \uf692 {{ .StashCount }}{{ end }} ",
-          "foreground": "#ffffff",
-          "powerline_symbol": "\ue0b0",
-          "background": "#6f42c1",
-          "type": "git"
+          "cache": {
+            "duration": "2s",
+            "strategy": "session"
+          }
         },
         {
-          "style": "plain",
-          "leading_diamond": "<transparent,#49404f>\ue0b0</>",
-          "trailing_diamond": "\ue0b0",
-          "type": "text"
-        },
-        {
-          "properties": {
-            "always_enabled": true
-          },
-          "style": "powerline",
-          "template": " {{ if gt .Code 0 }}\uf525{{ else }}\uf42e{{ end }} ",
-          "foreground": "#ffffff",
-          "powerline_symbol": "\ue0b0",
-          "background": "#4caf50",
           "type": "exit",
+          "style": "powerline",
+          "foreground": "#ffffff",
+          "background": "#4caf50",
           "background_templates": [
             "{{ if gt .Code 0 }}red{{ end }}"
-          ]
+          ],
+          "template": " {{ if gt .Code 0 }}\uf525{{ else }}\uf42e{{ end }} ",
+          "powerline_symbol": "\ue0b0",
+          "options": {
+            "always_enabled": true
+          }
         }
       ]
     },
@@ -74,44 +74,44 @@
       "alignment": "right",
       "segments": [
         {
-          "properties": {
-            "time_format": "15:04:05"
-          },
-          "style": "diamond",
-          "leading_diamond": "\ue0b2",
-          "trailing_diamond": "\ue0b2",
-          "template": " {{ .CurrentDate | date .Format }}<#ffffff> \uf64f </><transparent>\ue0b2</>",
+          "type": "time",
+          "style": "powerline",
           "foreground": "#ffffff",
           "background": "#2B2B2B",
-          "type": "time",
-          "invert_powerline": true
+          "template": " {{ .CurrentDate | date .Format }}<#ffffff> \uf017  ",
+          "powerline_symbol": "\ue0b2",
+          "leading_diamond": "\ue0b2",
+          "invert_powerline": true,
+          "options": {
+            "time_format": "15:04:05"
+          }
         },
         {
-          "properties": {
-            "always_enabled": true
-          },
+          "type": "executiontime",
           "style": "diamond",
-          "template": " {{ .FormattedMs }}<#ffffff> \uf252 </>",
           "foreground": "#ffffff",
           "background": "#2B2B2B",
-          "type": "executiontime",
-          "invert_powerline": true
+          "template": " {{ .FormattedMs }}<#ffffff> \uf252 </>",
+          "powerline_symbol": "\ue0b2",
+          "leading_diamond": "\ue0b2",
+          "invert_powerline": true,
+          "options": {
+            "always_enabled": true
+          }
         }
       ]
     },
     {
       "type": "prompt",
       "alignment": "left",
+      "newline": true,
       "segments": [
         {
+          "type": "session",
           "style": "powerline",
-          "template": "#",
-          "type": "session"
+          "template": "#"
         }
-      ],
-      "newline": true
+      ]
     }
-  ],
-  "version": 3,
-  "final_space": true
+  ]
 }
